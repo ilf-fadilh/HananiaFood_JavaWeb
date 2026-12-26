@@ -9,6 +9,7 @@ public class Pelanggan extends Pengguna {
 
     private String alamat;
     private boolean setujuDataPribadi = true;
+    private Keranjang keranjang;
 
     public Pelanggan() {
         super();
@@ -37,6 +38,14 @@ public class Pelanggan extends Pengguna {
 
     public void setSetujuDataPribadi(boolean setujuDataPribadi) {
         this.setujuDataPribadi = setujuDataPribadi;
+    }
+
+    public Keranjang getKeranjang() {
+        return keranjang;
+    }
+
+    public void setKeranjang(Keranjang keranjang) {
+        this.keranjang = keranjang;
     }
 
     @Override
