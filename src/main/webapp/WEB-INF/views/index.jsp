@@ -66,11 +66,17 @@
           </label>
           <input type="hidden" name="kategori" value="<c:out value='${kategoriAktif}' />">
           <div class="kat-grup" id="kat-chip" role="group" aria-label="Filter kategori">
-            <a class="kat-chip" href="${ctx}/index?q=${fn:escapeXml(keyword)}#menu" aria-pressed="${empty kategoriAktif}">Semua</a>
-            <a class="kat-chip" href="${ctx}/index?kategori=Nasi+Box&amp;q=${fn:escapeXml(keyword)}#menu" aria-pressed="${kategoriAktif eq 'Nasi Box'}">Nasi Box</a>
-            <a class="kat-chip" href="${ctx}/index?kategori=Snack&amp;q=${fn:escapeXml(keyword)}#menu" aria-pressed="${kategoriAktif eq 'Snack'}">Snack</a>
-            <a class="kat-chip" href="${ctx}/index?kategori=Minuman&amp;q=${fn:escapeXml(keyword)}#menu" aria-pressed="${kategoriAktif eq 'Minuman'}">Minuman</a>
-            <a class="kat-chip" href="${ctx}/index?kategori=Paket&amp;q=${fn:escapeXml(keyword)}#menu" aria-pressed="${kategoriAktif eq 'Paket'}">Paket</a>
+            <c:url var="urlSemuaKat" value="/index">
+              <c:if test="${not empty keyword}"><c:param name="q" value="${keyword}" /></c:if>
+            </c:url>
+            <a class="kat-chip" href="${fn:escapeXml(urlSemuaKat)}#menu" aria-pressed="${empty kategoriAktif}">Semua</a>
+            <c:forEach var="kat" items="${daftarKategori}">
+              <c:url var="urlKat" value="/index">
+                <c:param name="kategori" value="${kat.namaKategori}" />
+                <c:if test="${not empty keyword}"><c:param name="q" value="${keyword}" /></c:if>
+              </c:url>
+              <a class="kat-chip" href="${fn:escapeXml(urlKat)}#menu" aria-pressed="${kategoriAktif eq kat.namaKategori}"><c:out value="${kat.namaKategori}" /></a>
+            </c:forEach>
           </div>
         </form>
 
@@ -81,10 +87,18 @@
           <c:otherwise>
             <div class="grid-menu">
               <c:forEach var="m" items="${daftarMenu}">
+                <c:choose>
+                  <c:when test="${m.fotoUploaded}">
+                    <c:url var="fotoUrl" value="/media/menu"><c:param name="file" value="${m.fotoPath}" /></c:url>
+                  </c:when>
+                  <c:otherwise>
+                    <c:set var="fotoUrl" value="${ctx}/img/menu/${empty m.fotoPath ? 'paket-rapat.jpg' : m.fotoPath}" />
+                  </c:otherwise>
+                </c:choose>
                 <article class="kartu-menu">
                   <div class="foto ${fn:escapeXml(m.kategori.namaKategori)}">
                     <span class="kartu-kat"><c:out value="${m.kategori.namaKategori}" /></span>
-                    <img src="${ctx}/img/menu/${fn:escapeXml(empty m.fotoPath ? 'paket-rapat.jpg' : m.fotoPath)}"
+                    <img src="${fn:escapeXml(fotoUrl)}"
                          alt="<c:out value='${m.nama}' />"
                          width="800" height="600" loading="lazy"
                          data-kat="<c:out value='${m.kategori.namaKategori}' />">
@@ -96,13 +110,19 @@
                       <span class="kartu-meta"><c:out value="${m.infoDetail}" /></span>
                     </div>
                     <div class="bawah">
-                      <span class="hrg">Rp<fmt:formatNumber value="${m.hitungHarga()}" type="number" maxFractionDigits="0" /></span>
+                      <div class="hrg-grup">
+                        <c:if test="${m.jenisMenu eq 'paket' and m.diskonPersen gt 0}">
+                          <small class="hrg-coret" style="display:block;text-decoration:line-through;opacity:0.65;font-size:0.8em;">Rp<fmt:formatNumber value="${m.hargaSebelumDiskon}" type="number" maxFractionDigits="0" /></small>
+                        </c:if>
+                        <span class="hrg">Rp<fmt:formatNumber value="${m.hargaTampil}" type="number" maxFractionDigits="0" /></span>
+                      </div>
                       <form method="post" action="${ctx}/keranjang">
                         <input type="hidden" name="aksi" value="tambah">
                         <input type="hidden" name="idMenu" value="<c:out value='${m.idMenu}' />">
                         <input type="hidden" name="jumlah" value="1">
-                        <button type="submit" class="kecil btn-tambah" <c:if test="${not m.tersedia}">disabled</c:if>>
-                          <c:out value="${m.tersedia ? '+ Keranjang' : 'Stok habis'}" />
+                        <input type="hidden" name="redirect" value="index">
+                        <button type="submit" class="kecil btn-tambah" <c:if test="${not m.bisaDipesan}">disabled</c:if>>
+                          <c:out value="${m.bisaDipesan ? '+ Keranjang' : 'Stok habis'}" />
                         </button>
                       </form>
                     </div>
