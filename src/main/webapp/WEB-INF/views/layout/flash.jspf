@@ -1,0 +1,13 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${not empty requestScope.flashSuccess}">
+  <div class="validasi-kotak ok" role="status" data-flash-toast="<c:out value='${requestScope.flashSuccess}' />" data-flash-kind="sukses" style="margin-bottom:16px;">
+    <b>Berhasil</b>
+    <span><c:out value="${requestScope.flashSuccess}" /></span>
+  </div>
+</c:if>
+<c:if test="${not empty requestScope.flashError}">
+  <div class="validasi-kotak bahaya" role="alert" data-flash-toast="<c:out value='${requestScope.flashError}' />" data-flash-kind="galat" style="margin-bottom:16px;">
+    <b>Perhatian</b>
+    <span><c:out value="${requestScope.flashError}" /></span>
+  </div>
+</c:if>
