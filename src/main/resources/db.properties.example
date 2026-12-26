@@ -1,0 +1,4 @@
+db.url=jdbc:mysql://localhost:3306/hanania_food_pbo?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Jakarta
+db.user=root
+db.password=
+storage.private.dir=${user.home}/hanania_food_pbo_private
