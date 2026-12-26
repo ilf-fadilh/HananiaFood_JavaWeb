@@ -1,0 +1,31 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:if test="${not hideFooter}">
+  <footer>
+    <div class="wrap">
+      <div class="dalam">
+        <div>
+          <img class="logo-footer" src="${ctx}/img/brand/hanania-logo.png" alt="Hanania Food" width="900" height="315" loading="lazy">
+          <p>Catering nasi box untuk rapat, arisan, dan hajatan. Pesan online, bayar manual, pantau sampai tiba.</p>
+        </div>
+        <div>
+          <b>Kontak</b>
+          <ul class="footer-kontak">
+            <li><a href="mailto:halo@hanania-food.id">halo@hanania-food.id</a></li>
+            <li><a href="https://wa.me/6281234567890" target="_blank" rel="noopener">0812-3456-7890 (WhatsApp)</a></li>
+            <li>Jl. Gubeng Kertajaya VII No. 24, Kertajaya, Kec. Gubeng, Surabaya, Jawa Timur 60282</li>
+          </ul>
+        </div>
+        <div>
+          <b>Jam layanan</b>
+          <ul class="footer-kontak">
+            <li>Senin - Sabtu, 08.00 - 17.00 WIB</li>
+            <li>Pesanan minimal H-1</li>
+          </ul>
+        </div>
+      </div>
+      <small>&copy; 2026 Hanania Food</small>
+    </div>
+  </footer>
+</c:if>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="${ctx}/js/ui.js"></script>
