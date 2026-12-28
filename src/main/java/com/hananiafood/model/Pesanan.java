@@ -75,6 +75,8 @@ public class Pesanan {
     private boolean dilihatPelanggan;
     private boolean dilihatAdmin;
     private Pembayaran pembayaran;
+    private Produksi produksi;
+    private Pengiriman pengiriman;
 
     public Pesanan() {
     }
@@ -396,5 +398,21 @@ public class Pesanan {
 
     public void setPembayaran(Pembayaran pembayaran) {
         this.pembayaran = pembayaran;
+    }
+
+    public Produksi getProduksi() {
+        return produksi;
+    }
+
+    public void setProduksi(Produksi produksi) {
+        this.produksi = produksi;
+    }
+
+    public Pengiriman getPengiriman() {
+        return pengiriman;
+    }
+
+    public void setPengiriman(Pengiriman pengiriman) {
+        this.pengiriman = pengiriman;
     }
 }
