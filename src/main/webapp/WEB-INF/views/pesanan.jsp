@@ -28,10 +28,10 @@
         <%@ include file="/WEB-INF/views/layout/flash.jspf" %>
 
         <div class="chip-bar" role="group" aria-label="Filter status pesanan">
-          <a class="chip" href="${ctx}/pesanan?filter=semua" aria-pressed="${empty statusFilter or statusFilter eq 'semua'}">Semua</a>
-          <a class="chip" href="${ctx}/pesanan?filter=aktif" aria-pressed="${statusFilter eq 'aktif'}">Aktif</a>
-          <a class="chip" href="${ctx}/pesanan?filter=selesai" aria-pressed="${statusFilter eq 'selesai'}">Selesai</a>
-          <a class="chip" href="${ctx}/pesanan?filter=batal" aria-pressed="${statusFilter eq 'batal'}">Dibatalkan</a>
+          <a class="chip" href="${ctx}/pesanan?status=semua" aria-pressed="${empty statusFilter or statusFilter eq 'semua'}">Semua</a>
+          <a class="chip" href="${ctx}/pesanan?status=aktif" aria-pressed="${statusFilter eq 'aktif'}">Aktif</a>
+          <a class="chip" href="${ctx}/pesanan?status=selesai" aria-pressed="${statusFilter eq 'selesai'}">Selesai</a>
+          <a class="chip" href="${ctx}/pesanan?status=batal" aria-pressed="${statusFilter eq 'batal'}">Dibatalkan</a>
         </div>
 
         <c:choose>
@@ -50,9 +50,9 @@
                   <div class="kp-identitas">
                     <div class="kp-invoice-baris">
                       <span class="kp-invoice"><c:out value="${p.noInvoice}" /></span>
-                      <span class="kp-tanggal-pesan"><c:out value="${p.tanggalPesan}" /></span>
+                      <span class="kp-tanggal-pesan"><c:out value="${p.tanggalPesanFormatted}" /></span>
                     </div>
-                    <strong class="kp-pelanggan"><c:out value="${p.caraSerah}" /> · Butuh <c:out value="${p.tglButuh}" /> <c:out value="${p.jamButuh}" /></strong>
+                    <strong class="kp-pelanggan"><c:out value="${p.caraSerah}" /> · Butuh <c:out value="${p.tglButuhFormatted}" /> <c:out value="${p.jamButuhFormatted}" /></strong>
                   </div>
                   <span class="lencana ${p.status eq 'Selesai' ? 'st-selesai' : (p.status eq 'Dibatalkan' ? 'st-batal' : 'st-tunggu')}">
                     <c:out value="${p.status}" />
@@ -72,7 +72,7 @@
                         </div>
                         <div class="kp-item-sub">
                           <small>Subtotal</small>
-                          <b>Rp<fmt:formatNumber value="${d.hitungSubtotal()}" type="number" maxFractionDigits="0" /></b>
+                          <b>Rp<fmt:formatNumber value="${d.subtotal}" type="number" maxFractionDigits="0" /></b>
                         </div>
                       </div>
                     </c:forEach>
@@ -94,6 +94,20 @@
                       <b><c:out value="${p.caraSerah eq 'Ambil' ? 'Ambil sendiri di dapur' : p.alamatKirim}" /></b>
                     </div>
                   </div>
+                  <div class="kp-meta-blok">
+                    <div>
+                      <small>Pembayaran</small>
+                      <b><c:out value="${empty p.pembayaran ? 'Transfer BCA' : p.pembayaran.metode}" /> · <c:out value="${p.statusPembayaran}" /></b>
+                    </div>
+                  </div>
+                  <c:if test="${not empty p.pembayaran and p.pembayaran.status eq 'Ditolak' and not empty p.pembayaran.catatanAdmin}">
+                    <div class="kp-meta-blok">
+                      <div>
+                        <small>Alasan penolakan pembayaran</small>
+                        <b><c:out value="${p.pembayaran.catatanAdmin}" /></b>
+                      </div>
+                    </div>
+                  </c:if>
                   <c:if test="${not empty p.catatanBatal}">
                     <div class="kp-meta-blok">
                       <div>
@@ -106,17 +120,20 @@
 
                 <div class="kp-aksi no-print">
                   <div class="row">
-                    <c:if test="${p.status eq 'Menunggu Pembayaran'}">
+                    <c:if test="${p.bisaDibayar}">
                       <a class="btn btn-kecil" href="${ctx}/bayar?id=<c:out value='${p.idPesanan}' />">Lanjut / Unggah Bukti Bayar</a>
                     </c:if>
-                    <c:if test="${p.status eq 'Terkirim'}">
+                    <c:if test="${not empty p.pembayaran and not empty p.pembayaran.buktiPath and not p.bisaDibayar}">
+                      <a class="btn out btn-kecil" href="${ctx}/bayar?id=<c:out value='${p.idPesanan}' />">Lihat Bukti Bayar</a>
+                    </c:if>
+                    <c:if test="${p.bisaDikonfirmasiSelesai}">
                       <form method="post" action="${ctx}/pesanan" data-confirm-title="Konfirmasi pesanan diterima?" data-confirm="Pastikan seluruh hidangan sudah diterima sesuai pesanan." data-confirm-label="Ya, sudah diterima">
                         <input type="hidden" name="aksi" value="selesai">
                         <input type="hidden" name="idPesanan" value="<c:out value='${p.idPesanan}' />">
                         <button type="submit" class="btn-kecil">Konfirmasi Pesanan Diterima</button>
                       </form>
                     </c:if>
-                    <c:if test="${p.status eq 'Menunggu Pembayaran' or p.status eq 'Menunggu Verifikasi'}">
+                    <c:if test="${p.bisaDibatalkanPelanggan}">
                       <form method="post" action="${ctx}/pesanan" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                         <input type="hidden" name="aksi" value="batal">
                         <input type="hidden" name="idPesanan" value="<c:out value='${p.idPesanan}' />">
@@ -125,7 +142,10 @@
                       </form>
                     </c:if>
                     <button type="button" class="out btn-kecil" data-print>Cetak Invoice</button>
-                    <a class="btn out btn-kecil" href="https://wa.me/6281234567890?text=Halo%20admin%20Hanania%20Food%2C%20saya%20ingin%20tanya%20pesanan%20${fn:escapeXml(p.noInvoice)}." target="_blank" rel="noopener">Hubungi Admin</a>
+                    <c:url var="waUrl" value="https://wa.me/6281234567890">
+                      <c:param name="text" value="Halo admin Hanania Food, saya ingin tanya pesanan ${p.noInvoice}." />
+                    </c:url>
+                    <a class="btn out btn-kecil" href="${fn:escapeXml(waUrl)}" target="_blank" rel="noopener">Hubungi Admin</a>
                   </div>
                 </div>
               </article>

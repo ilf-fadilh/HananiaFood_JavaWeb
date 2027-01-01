@@ -68,7 +68,7 @@
               <h2>2. Jadwal dibutuhkan</h2>
               <div class="co-field-grid">
                 <label>Tanggal acara / kirim
-                  <input type="date" id="tgl" name="tglButuh" min="<c:out value='${tglMinimal}' />" value="<c:out value='${tglMinimal}' />" required>
+                  <input type="date" id="tgl" name="tglButuh" min="<c:out value='${tglMinimal}' />" value="<c:out value='${empty tglDefault ? tglMinimal : tglDefault}' />" required>
                 </label>
                 <label>Jam dibutuhkan (WIB)
                   <input type="time" id="jam" name="jamButuh" min="08:00" max="17:00" value="09:00" required>
@@ -111,20 +111,28 @@
             </div>
             <div class="co-daftar">
               <c:forEach var="item" items="${daftarItem}">
+                <c:choose>
+                  <c:when test="${item.menu.fotoUploaded}">
+                    <c:url var="fotoCoUrl" value="/media/menu"><c:param name="file" value="${item.menu.fotoPath}" /></c:url>
+                  </c:when>
+                  <c:otherwise>
+                    <c:set var="fotoCoUrl" value="${ctx}/img/menu/${empty item.menu.fotoPath ? 'paket-rapat.jpg' : item.menu.fotoPath}" />
+                  </c:otherwise>
+                </c:choose>
                 <div class="co-item">
                   <div class="co-thumb">
-                    <img src="${ctx}/img/menu/${fn:escapeXml(empty item.menu.fotoPath ? 'paket-rapat.jpg' : item.menu.fotoPath)}" alt="" width="56" height="56" data-kat="<c:out value='${fn:substring(item.menu.nama, 0, 1)}' />">
+                    <img src="${fn:escapeXml(fotoCoUrl)}" alt="" width="56" height="56" data-kat="<c:out value='${fn:substring(item.menu.nama, 0, 1)}' />">
                   </div>
                   <div class="co-info">
                     <b><c:out value="${item.menu.nama}" /></b>
                     <div class="co-item-meta">
-                      <span class="aturan-pil"><c:out value="${item.jumlah}" /> porsi</span>
-                      <span class="co-harga-unit">Rp<fmt:formatNumber value="${item.menu.hitungHarga()}" type="number" maxFractionDigits="0" /> / porsi</span>
+                      <span class="aturan-pil"><c:out value="${item.jumlah}" /> <c:out value="${item.menu.satuanTampil}" /></span>
+                      <span class="co-harga-unit">Rp<fmt:formatNumber value="${item.menu.hargaTampil}" type="number" maxFractionDigits="0" /> / <c:out value="${item.menu.satuanTampil}" /></span>
                     </div>
                   </div>
                   <div class="co-sub">
                     <small>Subtotal</small>
-                    <b>Rp<fmt:formatNumber value="${item.hitungSubtotal()}" type="number" maxFractionDigits="0" /></b>
+                    <b>Rp<fmt:formatNumber value="${item.subtotal}" type="number" maxFractionDigits="0" /></b>
                   </div>
                 </div>
               </c:forEach>
