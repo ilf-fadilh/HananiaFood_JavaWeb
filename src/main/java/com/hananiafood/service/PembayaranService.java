@@ -6,6 +6,7 @@ import com.hananiafood.dao.PesananDAO;
 import com.hananiafood.exception.AksesDitolakException;
 import com.hananiafood.exception.HananiaBusinessException;
 import com.hananiafood.model.Admin;
+import com.hananiafood.model.Notifikasi;
 import com.hananiafood.model.Pelanggan;
 import com.hananiafood.model.Pembayaran;
 import com.hananiafood.model.Pengguna;
@@ -28,10 +29,12 @@ public class PembayaranService {
 
     private final PembayaranDAO pembayaranDAO;
     private final PesananDAO pesananDAO;
+    private final NotifikasiService notifikasiService;
 
     public PembayaranService() {
         this.pembayaranDAO = new PembayaranDAO();
         this.pesananDAO = new PesananDAO();
+        this.notifikasiService = new NotifikasiService();
     }
 
     public Pembayaran getPembayaranPesanan(int idPesanan, Pengguna aktor) {
@@ -125,6 +128,12 @@ public class PembayaranService {
 
             pesananDAO.updateStatus(conn, idPesanan, Pesanan.STATUS_MENUNGGU_VERIFIKASI);
             conn.commit();
+            notifikasiService.kirimKeSemuaAdminAman(
+                    "Bukti bayar masuk",
+                    "Bukti pembayaran untuk " + pesanan.getNoInvoice() + " menunggu verifikasi admin.",
+                    Notifikasi.KATEGORI_BAYAR,
+                    "/admin/bayar"
+            );
 
             // Hapus file bukti lama jika ada dan berbeda
             if (buktiPathLama != null && !buktiPathLama.equals(buktiPathBaru)
@@ -186,6 +195,26 @@ public class PembayaranService {
             );
             pesananDAO.updateStatus(conn, idPesanan, statusPesananBaru);
             conn.commit();
+            Pesanan psn = pesananDAO.findById(idPesanan).orElse(null);
+            if (psn != null) {
+                if (diterima) {
+                    notifikasiService.kirimAman(
+                            psn.getIdPelanggan(),
+                            "Pembayaran diterima",
+                            "Pembayaran pesanan " + psn.getNoInvoice() + " terverifikasi. Pesanan segera diproses.",
+                            Notifikasi.KATEGORI_SUKSES,
+                            "/pesanan"
+                    );
+                } else {
+                    notifikasiService.kirimAman(
+                            psn.getIdPelanggan(),
+                            "Bukti pembayaran ditolak",
+                            "Bukti bayar " + psn.getNoInvoice() + " ditolak: " + catatanBersih + ". Silakan unggah ulang.",
+                            Notifikasi.KATEGORI_PERINGATAN,
+                            "/bayar?id=" + idPesanan
+                    );
+                }
+            }
         } catch (HananiaBusinessException e) {
             rollbackQuietly(conn);
             throw e;

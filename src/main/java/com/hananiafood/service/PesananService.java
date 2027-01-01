@@ -15,6 +15,7 @@ import com.hananiafood.model.DetailPesanan;
 import com.hananiafood.model.Keranjang;
 import com.hananiafood.model.Menu;
 import com.hananiafood.model.MenuSatuan;
+import com.hananiafood.model.Notifikasi;
 import com.hananiafood.model.PaketCatering;
 import com.hananiafood.model.PaketCateringItem;
 import com.hananiafood.model.Pelanggan;
@@ -49,12 +50,14 @@ public class PesananService {
     private final PembayaranDAO pembayaranDAO;
     private final KeranjangDAO keranjangDAO;
     private final MenuDAO menuDAO;
+    private final NotifikasiService notifikasiService;
 
     public PesananService() {
         this.pesananDAO = new PesananDAO();
         this.pembayaranDAO = new PembayaranDAO();
         this.keranjangDAO = new KeranjangDAO();
         this.menuDAO = new MenuDAO();
+        this.notifikasiService = new NotifikasiService();
     }
 
     public LocalDate getTanggalMinimalCheckout() {
@@ -217,6 +220,19 @@ public class PesananService {
 
             conn.commit();
             keranjang.kosongkan();
+            notifikasiService.kirimKeSemuaAdminAman(
+                    "Pesanan baru masuk",
+                    "Pesanan " + noInvoice + " dari " + pelanggan.getNama() + " menunggu pembayaran.",
+                    Notifikasi.KATEGORI_PESANAN,
+                    "/admin/pesanan?q=" + noInvoice
+            );
+            notifikasiService.kirimAman(
+                    pelanggan.getIdPengguna(),
+                    "Pesanan berhasil dibuat",
+                    "Pesanan " + noInvoice + " berhasil dibuat. Segera unggah bukti pembayaran.",
+                    Notifikasi.KATEGORI_PESANAN,
+                    "/bayar?id=" + idPesanan
+            );
             return pesananDAO.findById(idPesanan).orElse(pesanan);
         } catch (HananiaBusinessException e) {
             rollbackQuietly(conn);
@@ -280,6 +296,22 @@ public class PesananService {
             String oleh = isAdmin ? "admin" : "pelanggan";
             pesananDAO.markDibatalkan(conn, idPesanan, alasanBersih, oleh, restorasiDilakukan);
             conn.commit();
+            if (isAdmin) {
+                notifikasiService.kirimAman(
+                        pesanan.getIdPelanggan(),
+                        "Pesanan dibatalkan admin",
+                        "Pesanan " + pesanan.getNoInvoice() + " dibatalkan. Alasan: " + alasanBersih,
+                        Notifikasi.KATEGORI_PERINGATAN,
+                        "/pesanan"
+                );
+            } else {
+                notifikasiService.kirimKeSemuaAdminAman(
+                        "Pesanan dibatalkan pelanggan",
+                        "Pesanan " + pesanan.getNoInvoice() + " dibatalkan pelanggan. Alasan: " + alasanBersih,
+                        Notifikasi.KATEGORI_PERINGATAN,
+                        "/admin/pesanan?q=" + pesanan.getNoInvoice()
+                );
+            }
         } catch (HananiaBusinessException e) {
             rollbackQuietly(conn);
             throw e;
@@ -324,6 +356,19 @@ public class PesananService {
             String oleh = isAdmin ? "admin" : "pelanggan";
             pesananDAO.markSelesai(conn, idPesanan, oleh);
             conn.commit();
+            notifikasiService.kirimAman(
+                    pesanan.getIdPelanggan(),
+                    "Pesanan selesai",
+                    "Terima kasih! Pesanan " + pesanan.getNoInvoice() + " telah selesai.",
+                    Notifikasi.KATEGORI_SUKSES,
+                    "/pesanan?status=selesai"
+            );
+            notifikasiService.kirimKeSemuaAdminAman(
+                    "Pesanan selesai",
+                    "Pesanan " + pesanan.getNoInvoice() + " dikonfirmasi selesai oleh " + oleh + ".",
+                    Notifikasi.KATEGORI_SUKSES,
+                    "/admin/pesanan?q=" + pesanan.getNoInvoice()
+            );
         } catch (HananiaBusinessException e) {
             rollbackQuietly(conn);
             throw e;
