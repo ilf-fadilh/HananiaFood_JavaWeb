@@ -8,6 +8,7 @@ import com.hananiafood.exception.AksesDitolakException;
 import com.hananiafood.exception.HananiaBusinessException;
 import com.hananiafood.model.Admin;
 import com.hananiafood.model.Kurir;
+import com.hananiafood.model.Notifikasi;
 import com.hananiafood.model.Pengguna;
 import com.hananiafood.model.Pengiriman;
 import com.hananiafood.model.Pesanan;
@@ -34,11 +35,13 @@ public class PengirimanService {
     private final PengirimanDAO pengirimanDAO;
     private final PesananDAO pesananDAO;
     private final PenggunaDAO penggunaDAO;
+    private final NotifikasiService notifikasiService;
 
     public PengirimanService() {
         this.pengirimanDAO = new PengirimanDAO();
         this.pesananDAO = new PesananDAO();
         this.penggunaDAO = new PenggunaDAO();
+        this.notifikasiService = new NotifikasiService();
     }
 
     public List<Kurir> daftarKurirAktif() {
@@ -190,6 +193,20 @@ public class PengirimanService {
 
             pesananDAO.updateStatus(conn, idPesanan, Pesanan.STATUS_DIKIRIM);
             conn.commit();
+            notifikasiService.kirimAman(
+                    kurir.getIdPengguna(),
+                    "Tugas antar baru",
+                    "Anda ditugaskan mengantar pesanan " + pesanan.getNoInvoice() + ".",
+                    Notifikasi.KATEGORI_PESANAN,
+                    "/kurir?tab=aktif"
+            );
+            notifikasiService.kirimAman(
+                    pesanan.getIdPelanggan(),
+                    "Pesanan sedang dikirim",
+                    "Pesanan " + pesanan.getNoInvoice() + " sedang diantar oleh kurir " + kurir.getNama() + ".",
+                    Notifikasi.KATEGORI_PESANAN,
+                    "/pesanan"
+            );
             return pengirimanDAO.findById(pengiriman.getIdPengiriman()).orElse(pengiriman);
         } catch (HananiaBusinessException e) {
             rollbackQuietly(conn);
@@ -298,6 +315,13 @@ public class PengirimanService {
 
             pengirimanDAO.updateBuktiWithConnection(conn, idPengiriman, buktiBaru, catatanBersih);
             conn.commit();
+            String noInv = pg.getPesanan() != null ? pg.getPesanan().getNoInvoice() : ("#" + pg.getIdPesanan());
+            notifikasiService.kirimKeSemuaAdminAman(
+                    "Bukti antar menunggu cek",
+                    "Kurir " + kurir.getNama() + " mengunggah bukti antar untuk " + noInv + ".",
+                    Notifikasi.KATEGORI_PESANAN,
+                    "/admin/kirim?status=verifikasi"
+            );
 
             if (buktiLama != null && !buktiLama.equals(buktiBaru) && buktiLama.startsWith("bukti-antar/")) {
                 hapusFileAman(buktiLama);
@@ -338,6 +362,35 @@ public class PengirimanService {
             String statusPesananBaru = diterima ? Pesanan.STATUS_TERKIRIM : Pesanan.STATUS_DIKIRIM;
             pesananDAO.updateStatus(conn, pg.getIdPesanan(), statusPesananBaru);
             conn.commit();
+            String noInv = pg.getPesanan() != null ? pg.getPesanan().getNoInvoice() : ("#" + pg.getIdPesanan());
+            if (diterima) {
+                if (pg.getIdKurir() != null) {
+                    notifikasiService.kirimAman(
+                            pg.getIdKurir(),
+                            "Bukti antar diterima",
+                            "Bukti pengantaran " + noInv + " telah diverifikasi admin.",
+                            Notifikasi.KATEGORI_SUKSES,
+                            "/kurir?tab=riwayat"
+                    );
+                }
+                if (pg.getPesanan() != null) {
+                    notifikasiService.kirimAman(
+                            pg.getPesanan().getIdPelanggan(),
+                            "Pesanan telah terkirim",
+                            "Pesanan " + noInv + " telah terkirim. Silakan konfirmasi pesanan diterima.",
+                            Notifikasi.KATEGORI_SUKSES,
+                            "/pesanan"
+                    );
+                }
+            } else if (pg.getIdKurir() != null) {
+                notifikasiService.kirimAman(
+                        pg.getIdKurir(),
+                        "Bukti antar ditolak",
+                        "Bukti antar " + noInv + " ditolak: " + catatanBersih + ". Mohon unggah ulang.",
+                        Notifikasi.KATEGORI_PERINGATAN,
+                        "/kurir?tab=aktif"
+                );
+            }
         } catch (HananiaBusinessException e) {
             rollbackQuietly(conn);
             throw e;

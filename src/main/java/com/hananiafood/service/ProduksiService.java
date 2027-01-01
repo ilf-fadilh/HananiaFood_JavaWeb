@@ -7,6 +7,7 @@ import com.hananiafood.exception.AksesDitolakException;
 import com.hananiafood.exception.HananiaBusinessException;
 import com.hananiafood.model.Admin;
 import com.hananiafood.model.DetailPesanan;
+import com.hananiafood.model.Notifikasi;
 import com.hananiafood.model.Pesanan;
 import com.hananiafood.model.Produksi;
 import com.hananiafood.util.InputSanitizer;
@@ -27,10 +28,12 @@ public class ProduksiService {
 
     private final ProduksiDAO produksiDAO;
     private final PesananDAO pesananDAO;
+    private final NotifikasiService notifikasiService;
 
     public ProduksiService() {
         this.produksiDAO = new ProduksiDAO();
         this.pesananDAO = new PesananDAO();
+        this.notifikasiService = new NotifikasiService();
     }
 
     /**
@@ -184,6 +187,17 @@ public class ProduksiService {
             }
 
             conn.commit();
+            if (Produksi.STATUS_SELESAI_DIKEMAS.equals(statusBersih)) {
+                boolean ambil = Pesanan.CARA_AMBIL.equalsIgnoreCase(pesanan.getCaraSerah());
+                notifikasiService.kirimAman(
+                        pesanan.getIdPelanggan(),
+                        ambil ? "Pesanan siap diambil" : "Pesanan siap dikirim",
+                        "Produksi pesanan " + pesanan.getNoInvoice()
+                                + (ambil ? " selesai dikemas dan siap diambil di dapur." : " selesai dikemas dan siap dikirim kurir."),
+                        Notifikasi.KATEGORI_SUKSES,
+                        "/pesanan"
+                );
+            }
         } catch (HananiaBusinessException e) {
             rollbackQuietly(conn);
             throw e;
