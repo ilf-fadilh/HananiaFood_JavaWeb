@@ -167,6 +167,33 @@ public class PenggunaDAO implements BaseDAO<Pengguna, Integer> {
         }
     }
 
+    public List<Admin> findAllAdminAktif() {
+        String sql =
+                "SELECT p.id_pengguna, p.nama, p.username, p.password_hash, p.no_telp, p.role, p.aktif, " +
+                "       p.dibuat_pada, p.diubah_pada, " +
+                "       a.kode_admin " +
+                "FROM pengguna p " +
+                "INNER JOIN admin a ON a.id_pengguna = p.id_pengguna " +
+                "WHERE p.role = 'admin' AND p.aktif = 1 " +
+                "ORDER BY p.id_pengguna ASC";
+
+        List<Admin> result = new ArrayList<>();
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                Admin admin = new Admin();
+                populateBaseFields(admin, rs);
+                String kode = rs.getString("kode_admin");
+                admin.setKodeAdmin(kode != null && !kode.isBlank() ? kode : "ADM-000");
+                result.add(admin);
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new HananiaBusinessException("Gagal mengambil daftar admin aktif.", e);
+        }
+    }
+
     public boolean existsByUsername(String username) {
         if (username == null || username.isBlank()) {
             return false;
