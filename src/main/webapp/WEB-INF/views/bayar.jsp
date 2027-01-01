@@ -27,7 +27,7 @@
 
         <div class="dua bayar-grid">
           <div class="box bayar-card">
-            <c:if test="${not empty pembayaran.catatanAdmin}">
+            <c:if test="${pembayaran.status eq 'Ditolak' and not empty pembayaran.catatanAdmin}">
               <div class="bayar-tolak-banner" role="alert">
                 <div>
                   <b>Bukti pembayaran sebelumnya ditolak admin</b>
@@ -38,6 +38,7 @@
 
             <div class="bayar-blok">
               <h2>1. Pilih metode &amp; selesaikan tagihan</h2>
+              <p class="sub" style="margin-top:0.25rem;"><c:out value="${pembayaran.instruksiPembayaran}" /></p>
               <div class="bayar-metode-tab" role="tablist" aria-label="Pilih metode pembayaran">
                 <button type="button" class="tab-btn" data-metode-tab="Transfer BCA" aria-selected="${metodeAktif ne 'QRIS'}">Transfer BCA</button>
                 <button type="button" class="tab-btn" data-metode-tab="QRIS" aria-selected="${metodeAktif eq 'QRIS'}">QRIS</button>
@@ -88,52 +89,76 @@
             <c:if test="${not empty pembayaran.buktiPath}">
               <div class="bayar-blok">
                 <h3>Bukti terakhir yang diunggah</h3>
-                <button type="button" class="bayar-preview-btn"
-                        data-lightbox-src="${ctx}/bukti-bayar?id=<c:out value='${pembayaran.idPembayaran}' />"
-                        data-lightbox-title="Bukti Pembayaran <c:out value='${pesanan.noInvoice}' />">
-                  <span>Klik untuk melihat bukti pembayaran yang tersimpan</span>
-                </button>
+                <c:choose>
+                  <c:when test="${pembayaran.buktiPdf}">
+                    <a class="btn out btn-kecil" href="${ctx}/bukti-bayar?id=<c:out value='${pembayaran.idPembayaran}' />" target="_blank" rel="noopener">Buka dokumen PDF bukti pembayaran</a>
+                  </c:when>
+                  <c:otherwise>
+                    <button type="button" class="bayar-preview-btn"
+                            data-lightbox-src="${ctx}/bukti-bayar?id=<c:out value='${pembayaran.idPembayaran}' />"
+                            data-lightbox-title="Bukti Pembayaran <c:out value='${pesanan.noInvoice}' />">
+                      <span>Klik untuk melihat bukti pembayaran yang tersimpan</span>
+                    </button>
+                  </c:otherwise>
+                </c:choose>
+                <p class="co-catatan-kecil" style="margin-top:0.5rem;">Diunggah pada <c:out value="${pembayaran.tglUnggahBuktiFormatted}" /> · Status pembayaran: <b><c:out value="${pembayaran.status}" /></b></p>
               </div>
             </c:if>
 
-            <form class="bayar-blok" method="post" action="${ctx}/bayar" enctype="multipart/form-data">
-              <h2>2. Unggah bukti pembayaran</h2>
-              <input type="hidden" name="idPesanan" value="<c:out value='${pesanan.idPesanan}' />">
-              <input type="hidden" id="input-metode" name="metode" value="<c:out value='${metodeAktif}' />">
+            <c:choose>
+              <c:when test="${pembayaran.bisaDiunggahBukti}">
+                <form class="bayar-blok" method="post" action="${ctx}/bayar" enctype="multipart/form-data">
+                  <h2>2. Unggah bukti pembayaran</h2>
+                  <input type="hidden" name="idPesanan" value="<c:out value='${pesanan.idPesanan}' />">
+                  <input type="hidden" id="input-metode" name="metode" value="<c:out value='${metodeAktif}' />">
 
-              <div class="dropzone" data-compress-upload data-max-dim="1200">
-                <input type="file" id="bukti" name="bukti" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden required>
-                <div class="dropzone-kosong">
-                  <b>Pilih atau seret foto bukti bayar ke sini</b>
-                  <small>Format JPG, PNG, WebP, atau PDF (maksimal 5 MB)</small>
-                  <button type="button" class="out btn-kecil" data-pick-file>Pilih foto bukti</button>
-                </div>
-                <div class="dropzone-pratinjau" hidden>
-                  <img class="dropzone-preview-img" alt="Pratinjau bukti pembayaran">
-                  <div class="dropzone-meta">
-                    <div>
-                      <b class="dropzone-preview-name"></b>
-                      <small>Siap dikirim untuk diverifikasi admin</small>
+                  <div class="dropzone" data-compress-upload data-max-dim="1200">
+                    <input type="file" id="bukti" name="bukti" accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf" hidden required>
+                    <div class="dropzone-kosong">
+                      <b>Pilih atau seret foto bukti bayar ke sini</b>
+                      <small>Format JPG, PNG, WebP, atau PDF (maksimal 5 MB)</small>
+                      <button type="button" class="out btn-kecil" data-pick-file>Pilih foto bukti</button>
                     </div>
-                    <button type="button" class="out btn-kecil" data-pick-file>Ganti foto</button>
+                    <div class="dropzone-pratinjau" hidden>
+                      <img class="dropzone-preview-img" alt="Pratinjau bukti pembayaran">
+                      <div class="dropzone-meta">
+                        <div>
+                          <b class="dropzone-preview-name"></b>
+                          <small>Siap dikirim untuk diverifikasi admin</small>
+                        </div>
+                        <button type="button" class="out btn-kecil" data-pick-file>Ganti foto</button>
+                      </div>
+                    </div>
                   </div>
+
+                  <div class="co-field-grid">
+                    <label>Nama pengirim / pemilik rekening (opsional)
+                      <input name="namaPengirim" value="<c:out value='${empty pembayaran.namaPengirim ? sessionScope.penggunaAktif.nama : pembayaran.namaPengirim}' />" placeholder="Contoh: Budi Santoso">
+                    </label>
+                    <label>Catatan pembayaran (opsional)
+                      <input name="catatanPengirim" value="<c:out value='${pembayaran.catatanPengirim}' />" placeholder="Contoh: Transfer dari BCA mobile">
+                    </label>
+                  </div>
+
+                  <div class="row">
+                    <button type="submit">Kirim Bukti Pembayaran</button>
+                    <a class="btn out" href="https://wa.me/6281234567890?text=Halo%20admin%20Hanania%20Food%2C%20saya%20ingin%20konfirmasi%20pembayaran." target="_blank" rel="noopener">Butuh bantuan?</a>
+                  </div>
+                </form>
+              </c:when>
+              <c:when test="${pembayaran.status eq 'Menunggu Verifikasi'}">
+                <div class="bayar-blok">
+                  <h2>2. Menunggu verifikasi admin</h2>
+                  <p class="sub" style="margin:0;">Bukti pembayaranmu sedang diperiksa oleh admin. Kamu dapat memantau pembaruan status di halaman <a href="${ctx}/pesanan">Pesanan Saya</a>.</p>
                 </div>
-              </div>
-
-              <div class="co-field-grid">
-                <label>Nama pengirim / pemilik rekening (opsional)
-                  <input name="namaPengirim" value="<c:out value='${sessionScope.penggunaAktif.nama}' />" placeholder="Contoh: Budi Santoso">
-                </label>
-                <label>Catatan pembayaran (opsional)
-                  <input name="catatanPengirim" placeholder="Contoh: Transfer dari BCA mobile">
-                </label>
-              </div>
-
-              <div class="row">
-                <button type="submit">Kirim Bukti Pembayaran</button>
-                <a class="btn out" href="https://wa.me/6281234567890?text=Halo%20admin%20Hanania%20Food%2C%20saya%20ingin%20konfirmasi%20pembayaran." target="_blank" rel="noopener">Butuh bantuan?</a>
-              </div>
-            </form>
+              </c:when>
+              <c:when test="${pembayaran.status eq 'Diterima'}">
+                <div class="bayar-blok">
+                  <h2>2. Pembayaran terverifikasi</h2>
+                  <p class="sub" style="margin:0;">Pembayaran sudah diterima pada <c:out value="${pembayaran.tglVerifikasiFormatted}" />. Pesananmu siap diproses dapur.</p>
+                </div>
+              </c:when>
+            </c:choose>
           </div>
 
           <aside class="box ringkas-box bayar-ringkas">

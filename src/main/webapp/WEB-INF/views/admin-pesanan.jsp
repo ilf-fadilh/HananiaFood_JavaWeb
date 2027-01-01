@@ -33,18 +33,19 @@
           <label class="cari">Cari invoice, nama pelanggan, atau nama menu
             <input type="search" name="q" value="<c:out value='${keyword}' />" placeholder="Misalnya INV-0001, Budi, atau Nasi Box">
           </label>
+          <input type="hidden" name="status" value="<c:out value='${statusFilter}' />">
           <div class="chip-grup chip-bar-scroll" role="group" aria-label="Filter status pesanan">
-            <a class="chip" href="${ctx}/admin/pesanan?q=${fn:escapeXml(keyword)}" aria-pressed="${empty statusFilter}">Semua</a>
-            <a class="chip" href="${ctx}/admin/pesanan?status=Menunggu+Pembayaran" aria-pressed="${statusFilter eq 'Menunggu Pembayaran'}">Menunggu Pembayaran</a>
-            <a class="chip" href="${ctx}/admin/pesanan?status=Menunggu+Verifikasi" aria-pressed="${statusFilter eq 'Menunggu Verifikasi'}">Menunggu Verifikasi</a>
-            <a class="chip" href="${ctx}/admin/pesanan?status=Diterima" aria-pressed="${statusFilter eq 'Diterima'}">Diterima</a>
-            <a class="chip" href="${ctx}/admin/pesanan?status=Diproses" aria-pressed="${statusFilter eq 'Diproses'}">Diproses</a>
-            <a class="chip" href="${ctx}/admin/pesanan?status=Siap+Dikirim" aria-pressed="${statusFilter eq 'Siap Dikirim'}">Siap Dikirim</a>
-            <a class="chip" href="${ctx}/admin/pesanan?status=Siap+Diambil" aria-pressed="${statusFilter eq 'Siap Diambil'}">Siap Diambil</a>
-            <a class="chip" href="${ctx}/admin/pesanan?status=Dikirim" aria-pressed="${statusFilter eq 'Dikirim'}">Dikirim</a>
-            <a class="chip" href="${ctx}/admin/pesanan?status=Terkirim" aria-pressed="${statusFilter eq 'Terkirim'}">Terkirim</a>
-            <a class="chip" href="${ctx}/admin/pesanan?status=Selesai" aria-pressed="${statusFilter eq 'Selesai'}">Selesai</a>
-            <a class="chip" href="${ctx}/admin/pesanan?status=Dibatalkan" aria-pressed="${statusFilter eq 'Dibatalkan'}">Dibatalkan</a>
+            <c:url var="urlPsnSemua" value="/admin/pesanan">
+              <c:if test="${not empty keyword}"><c:param name="q" value="${keyword}" /></c:if>
+            </c:url>
+            <a class="chip" href="${fn:escapeXml(urlPsnSemua)}" aria-pressed="${empty statusFilter}">Semua</a>
+            <c:forEach var="st" items="${daftarStatusValid}">
+              <c:url var="urlPsnSt" value="/admin/pesanan">
+                <c:param name="status" value="${st}" />
+                <c:if test="${not empty keyword}"><c:param name="q" value="${keyword}" /></c:if>
+              </c:url>
+              <a class="chip" href="${fn:escapeXml(urlPsnSt)}" aria-pressed="${statusFilter eq st}"><c:out value="${st}" /></a>
+            </c:forEach>
           </div>
         </form>
 
@@ -59,12 +60,32 @@
                   <div class="kp-identitas">
                     <div class="kp-invoice-baris">
                       <span class="kp-invoice"><c:out value="${p.noInvoice}" /></span>
-                      <span class="kp-tanggal-pesan"><c:out value="${p.tanggalPesan}" /></span>
+                      <span class="kp-tanggal-pesan"><c:out value="${p.tanggalPesanFormatted}" /></span>
                     </div>
-                    <strong class="kp-pelanggan"><c:out value="${p.pelanggan.nama}" /> · <c:out value="${p.caraSerah}" /> (<c:out value="${p.tglButuh}" /> <c:out value="${p.jamButuh}" />)</strong>
+                    <strong class="kp-pelanggan"><c:out value="${p.pelanggan.nama}" /> · <c:out value="${p.caraSerah}" /> (<c:out value="${p.tglButuhFormatted}" /> <c:out value="${p.jamButuhFormatted}" />)</strong>
                   </div>
-                  <span class="lencana st-tunggu"><c:out value="${p.status}" /></span>
+                  <span class="lencana ${p.status eq 'Selesai' ? 'st-selesai' : (p.status eq 'Dibatalkan' ? 'st-batal' : 'st-tunggu')}"><c:out value="${p.status}" /></span>
                 </header>
+
+                <c:if test="${not empty p.detail}">
+                  <div class="kp-daftar-item">
+                    <c:forEach var="d" items="${p.detail}">
+                      <div class="kp-item">
+                        <div class="kp-item-info">
+                          <b><c:out value="${d.namaMenuSnapshot}" /></b>
+                          <div class="kp-item-meta">
+                            <span class="kp-qty-pil"><c:out value="${d.jumlah}" /> <c:out value="${d.satuanSnapshot}" /></span>
+                            <span class="kp-harga-satuan">Rp<fmt:formatNumber value="${d.hargaSatuan}" type="number" maxFractionDigits="0" /></span>
+                          </div>
+                        </div>
+                        <div class="kp-item-sub">
+                          <small>Subtotal</small>
+                          <b>Rp<fmt:formatNumber value="${d.subtotal}" type="number" maxFractionDigits="0" /></b>
+                        </div>
+                      </div>
+                    </c:forEach>
+                  </div>
+                </c:if>
 
                 <div class="kp-total-strip">
                   <div class="kp-total-meta">
@@ -72,6 +93,37 @@
                     <div class="kp-total-pil"><span><c:out value="${p.noTelpPenerima}" /></span></div>
                   </div>
                   <b class="kp-total-nilai">Rp<fmt:formatNumber value="${p.totalHarga}" type="number" maxFractionDigits="0" /></b>
+                </div>
+
+                <div class="kp-meta-grid">
+                  <div class="kp-meta-blok">
+                    <div>
+                      <small>Penerimaan</small>
+                      <b><c:out value="${p.caraSerah eq 'Ambil' ? 'Ambil sendiri di dapur' : p.alamatKirim}" /></b>
+                    </div>
+                  </div>
+                  <div class="kp-meta-blok">
+                    <div>
+                      <small>Pembayaran</small>
+                      <b><c:out value="${empty p.pembayaran ? 'Transfer BCA' : p.pembayaran.metode}" /> · <c:out value="${p.statusPembayaran}" /></b>
+                    </div>
+                  </div>
+                  <c:if test="${not empty p.catatanPesanan}">
+                    <div class="kp-meta-blok">
+                      <div>
+                        <small>Catatan pesanan</small>
+                        <b><c:out value="${p.catatanPesanan}" /></b>
+                      </div>
+                    </div>
+                  </c:if>
+                  <c:if test="${not empty p.catatanBatal}">
+                    <div class="kp-meta-blok">
+                      <div>
+                        <small>Dibatalkan (<c:out value="${p.dibatalkanOleh}" />)</small>
+                        <b><c:out value="${p.catatanBatal}" /></b>
+                      </div>
+                    </div>
+                  </c:if>
                 </div>
 
                 <div class="kp-aksi no-print">
@@ -85,15 +137,29 @@
                     <c:if test="${p.status eq 'Siap Dikirim' or p.status eq 'Dikirim' or p.status eq 'Terkirim'}">
                       <a class="btn out btn-kecil" href="${ctx}/admin/kirim">Atur pengiriman</a>
                     </c:if>
-                    <c:if test="${p.status eq 'Terkirim' or p.status eq 'Siap Diambil'}">
+                    <c:if test="${p.bisaDikonfirmasiSelesai}">
                       <form method="post" action="${ctx}/admin/pesanan" data-confirm-title="Selesaikan pesanan?" data-confirm="Pesanan ${fn:escapeXml(p.noInvoice)} akan ditandai Selesai." data-confirm-label="Ya, selesai">
                         <input type="hidden" name="aksi" value="selesai">
                         <input type="hidden" name="idPesanan" value="<c:out value='${p.idPesanan}' />">
                         <button type="submit" class="btn-kecil">Tandai Selesai</button>
                       </form>
                     </c:if>
+                    <c:if test="${p.bisaDibatalkanAdmin}">
+                      <form method="post" action="${ctx}/admin/pesanan" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                        <input type="hidden" name="aksi" value="ubah_status">
+                        <input type="hidden" name="idPesanan" value="<c:out value='${p.idPesanan}' />">
+                        <select name="statusBaru" aria-label="Ubah status pesanan" style="min-height:36px;width:auto;">
+                          <c:forEach var="st" items="${daftarStatusValid}">
+                            <c:if test="${st ne 'Dibatalkan'}">
+                              <option value="<c:out value='${st}' />" <c:if test="${p.status eq st}">selected</c:if>><c:out value="${st}" /></option>
+                            </c:if>
+                          </c:forEach>
+                        </select>
+                        <button type="submit" class="out btn-kecil">Ubah Status</button>
+                      </form>
+                    </c:if>
                     <button type="button" class="out btn-kecil" data-print>Cetak</button>
-                    <c:if test="${p.status ne 'Selesai' and p.status ne 'Dibatalkan'}">
+                    <c:if test="${p.bisaDibatalkanAdmin}">
                       <form method="post" action="${ctx}/admin/pesanan" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                         <input type="hidden" name="aksi" value="batal">
                         <input type="hidden" name="idPesanan" value="<c:out value='${p.idPesanan}' />">

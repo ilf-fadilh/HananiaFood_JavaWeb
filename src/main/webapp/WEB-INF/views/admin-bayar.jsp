@@ -34,11 +34,28 @@
             <input type="search" name="q" value="<c:out value='${keyword}' />" placeholder="Misalnya INV-0001, Budi, atau QRIS">
           </label>
           <div class="chip-grup chip-bar-scroll" role="group" aria-label="Filter status verifikasi">
-            <a class="chip" href="${ctx}/admin/bayar?status=Menunggu+Verifikasi" aria-pressed="${empty statusFilter or statusFilter eq 'Menunggu Verifikasi'}">Menunggu Verifikasi</a>
-            <a class="chip" href="${ctx}/admin/bayar?status=Diterima" aria-pressed="${statusFilter eq 'Diterima'}">Diterima</a>
-            <a class="chip" href="${ctx}/admin/bayar?status=Ditolak" aria-pressed="${statusFilter eq 'Ditolak'}">Ditolak</a>
-            <a class="chip" href="${ctx}/admin/bayar?status=semua" aria-pressed="${statusFilter eq 'semua'}">Semua</a>
+            <c:url var="urlByrVerif" value="/admin/bayar">
+              <c:param name="status" value="Menunggu Verifikasi" />
+              <c:if test="${not empty keyword}"><c:param name="q" value="${keyword}" /></c:if>
+            </c:url>
+            <c:url var="urlByrTerima" value="/admin/bayar">
+              <c:param name="status" value="Diterima" />
+              <c:if test="${not empty keyword}"><c:param name="q" value="${keyword}" /></c:if>
+            </c:url>
+            <c:url var="urlByrTolak" value="/admin/bayar">
+              <c:param name="status" value="Ditolak" />
+              <c:if test="${not empty keyword}"><c:param name="q" value="${keyword}" /></c:if>
+            </c:url>
+            <c:url var="urlByrSemua" value="/admin/bayar">
+              <c:param name="status" value="semua" />
+              <c:if test="${not empty keyword}"><c:param name="q" value="${keyword}" /></c:if>
+            </c:url>
+            <a class="chip" href="${fn:escapeXml(urlByrVerif)}" aria-pressed="${empty statusFilter or statusFilter eq 'Menunggu Verifikasi'}">Menunggu Verifikasi</a>
+            <a class="chip" href="${fn:escapeXml(urlByrTerima)}" aria-pressed="${statusFilter eq 'Diterima'}">Diterima</a>
+            <a class="chip" href="${fn:escapeXml(urlByrTolak)}" aria-pressed="${statusFilter eq 'Ditolak'}">Ditolak</a>
+            <a class="chip" href="${fn:escapeXml(urlByrSemua)}" aria-pressed="${statusFilter eq 'semua'}">Semua</a>
           </div>
+          <input type="hidden" name="status" value="<c:out value='${statusFilter}' />">
         </form>
 
         <c:choose>
@@ -53,12 +70,18 @@
                     <span class="kp-invoice"><c:out value="${b.pesanan.noInvoice}" /></span>
                     <strong class="kp-pelanggan"><c:out value="${b.pesanan.pelanggan.nama}" /></strong>
                   </div>
-                  <span class="lencana st-tunggu"><c:out value="${b.status}" /></span>
+                  <span class="lencana ${b.status eq 'Diterima' ? 'st-selesai' : (b.status eq 'Ditolak' ? 'st-batal' : 'st-tunggu')}"><c:out value="${b.status}" /></span>
                 </header>
 
                 <div class="verif-panel">
                   <div class="verif-bukti-box">
                     <c:choose>
+                      <c:when test="${not empty b.buktiPath and b.buktiPdf}">
+                        <a class="verif-file-kartu" href="${ctx}/bukti-bayar?id=<c:out value='${b.idPembayaran}' />" target="_blank" rel="noopener">
+                          <b>Dokumen PDF</b>
+                          <small>Klik untuk membuka bukti</small>
+                        </a>
+                      </c:when>
                       <c:when test="${not empty b.buktiPath}">
                         <button type="button" class="verif-thumb-btn"
                                 data-lightbox-src="${ctx}/bukti-bayar?id=<c:out value='${b.idPembayaran}' />"
@@ -77,7 +100,10 @@
                       <div class="verif-meta-item"><small>Metode bayar</small><b><c:out value="${b.metode}" /></b></div>
                       <div class="verif-meta-item"><small>Nominal</small><b class="verif-nominal">Rp<fmt:formatNumber value="${b.nominal}" type="number" maxFractionDigits="0" /></b></div>
                       <div class="verif-meta-item"><small>Pengirim</small><b><c:out value="${empty b.namaPengirim ? b.pesanan.pelanggan.nama : b.namaPengirim}" /></b></div>
-                      <div class="verif-meta-item"><small>Tanggal bayar</small><b><c:out value="${empty b.tanggalBayar ? '-' : b.tanggalBayar}" /></b></div>
+                      <div class="verif-meta-item"><small>Tanggal bayar</small><b><c:out value="${b.tanggalBayarFormatted}" /></b></div>
+                      <c:if test="${not empty b.catatanPengirim}">
+                        <div class="verif-meta-item"><small>Catatan pengirim</small><b><c:out value="${b.catatanPengirim}" /></b></div>
+                      </c:if>
                     </div>
 
                     <c:if test="${not empty b.catatanAdmin}">
